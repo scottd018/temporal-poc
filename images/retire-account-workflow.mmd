@@ -1,0 +1,55 @@
+%%{init: {'flowchart': {'curve': 'basis'}}}%%
+flowchart TD
+    Start(["RetireAccount(input)"]) --> Resolve["resolveName(input)"]
+    Resolve --> QueryHandler["SetQueryHandler('getStatus')<br/>status = PENDING"]
+    QueryHandler --> SignalWait["goroutine: GetSignalChannel('submitApproval').Receive"]
+    SignalWait --> Await["AwaitWithTimeout(10m) until approval received"]
+
+    Await -- "timeout / error" --> ErrEnd(["Return error"])
+    Await -- "signal received" --> Approved{"approval.Approved?"}
+
+    Approved -- "No" --> Rejected["s.Message = 'request not approved for reason: &lt;reason&gt;'"]
+    Rejected --> EndReject(["Return State (nothing retired)"])
+
+    Approved -- "Yes" --> AppChild
+
+    subgraph AppChild["Child Workflow · RetireApplications (WorkflowID: aws-app)"]
+        direction TB
+        P1["retireVirtualMachine"] --> P2["waitForVirtualMachineTerminated"]
+    end
+
+    AppChild --> NetChild
+
+    subgraph NetChild["Child Workflow · RetireNetwork (WorkflowID: aws-network)"]
+        direction TB
+        N1["retirePublicRouteTable"] --> N2["retirePrivateRouteTable"]
+        N2 --> N3["retireNAT"]
+        N3 --> N4["retirePublicSubnet"]
+        N4 --> N5["retirePrivateSubnet"]
+        N5 --> N6["retireIGW"]
+        N6 --> N7["retireVPC"]
+    end
+
+    NetChild --> AcctActivities
+
+    subgraph AcctActivities["Account Activities"]
+        direction TB
+        A1["retireAccount"] --> A2["retireOrganization"]
+    end
+
+    AcctActivities --> End(["Return final State"])
+
+    ExternalApprove(["external: temporal workflow signal<br/>submitApproval { approved: true }<br/>(make retire-approve)"]) -.-> SignalWait
+    ExternalReject(["external: temporal workflow signal<br/>submitApproval { approved: false }<br/>(make retire-reject)"]) -.-> SignalWait
+
+    classDef workflow fill:#e8ddfd,stroke:#8a63d2,color:#2a1a4a;
+    classDef activity fill:#d9f2e6,stroke:#2f9e6f,color:#0d3b28;
+    classDef decision fill:#fdeecb,stroke:#d9932f,color:#4a2f06;
+    classDef terminal fill:#d6e8fb,stroke:#3b7dd8,color:#0d2a4a;
+    classDef external fill:#fbe0e6,stroke:#d94f70,color:#4a0d1c,stroke-dasharray: 4 2;
+
+    class Start,End,EndReject,ErrEnd terminal
+    class Resolve,QueryHandler,SignalWait,Rejected,P1,P2,N1,N2,N3,N4,N5,N6,N7,A1,A2 activity
+    class Approved decision
+    class AppChild,NetChild,AcctActivities workflow
+    class ExternalApprove,ExternalReject external

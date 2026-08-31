@@ -1,0 +1,48 @@
+%%{init: {'flowchart': {'curve': 'basis'}}}%%
+flowchart TD
+    Start(["ProvisionAccount(input)"]) --> Resolve["resolveName(input)"]
+    Resolve --> AcctActivities
+
+    subgraph AcctActivities["Account Activities · retry policy: 3 attempts, 5s initial interval, x1.5 backoff"]
+        direction TB
+        A1["provisionOrganization<br/><i>(simulated failure: first 2 attempts)</i>"] --> A2["provisionAccount"]
+        A2 --> A3["waitForAccountReady"]
+        A3 --> A4["assumeAccountRole"]
+    end
+
+    AcctActivities --> NetChild
+
+    subgraph NetChild["Child Workflow · ProvisionNetwork (WorkflowID: aws-network)"]
+        direction TB
+        N1["provisionVPC"] --> N2a["provisionPublicSubnet"]
+        N1 --> N2b["provisionPrivateSubnet"]
+        N2a --> N3a["provisionIGW"]
+        N2a --> N3b["provisionNAT"]
+        N3a --> N4
+        N3b --> N4
+        N4["checkNATReady<br/><i>fast retry: 1s→30s backoff, max 10 attempts</i>"]
+        N4 -- ready --> N6a["provisionPublicRouteTable"]
+        N4 -- "not ready after 10 attempts" --> N5["checkNATReady<br/><i>slow retry: 5m interval, unbounded</i>"]
+        N5 -- ready --> N6a
+        N4 -- ready --> N6b["provisionPrivateRouteTable"]
+        N5 -- ready --> N6b
+    end
+
+    NetChild --> AppChild
+
+    subgraph AppChild["Child Workflow · ProvisionApplications (WorkflowID: aws-app)"]
+        direction TB
+        P1["provisionVirtualMachine"] --> P2["waitForVirtualMachineReady"]
+    end
+
+    AppChild --> End(["Return final State"])
+
+    classDef workflow fill:#e8ddfd,stroke:#8a63d2,color:#2a1a4a;
+    classDef activity fill:#d9f2e6,stroke:#2f9e6f,color:#0d3b28;
+    classDef decision fill:#fdeecb,stroke:#d9932f,color:#4a2f06;
+    classDef terminal fill:#d6e8fb,stroke:#3b7dd8,color:#0d2a4a;
+
+    class Start,End terminal
+    class Resolve,A1,A2,A3,A4,N1,N2a,N2b,N3a,N3b,N6a,N6b,P1,P2 activity
+    class N4,N5 decision
+    class AcctActivities,NetChild,AppChild workflow

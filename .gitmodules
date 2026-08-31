@@ -1,0 +1,6 @@
+[submodule "modules/samples-go"]
+	path = modules/samples-go
+	url = org-56493103@github.com:temporalio/samples-go.git
+[submodule "modules/samples-server"]
+	path = modules/samples-server
+	url = org-56493103@github.com:temporalio/samples-server.git
