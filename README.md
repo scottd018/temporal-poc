@@ -10,7 +10,7 @@ virtual machine instance.
 > **NOTE:** the demonstration was tested against [LocalStack](https://www.localstack.cloud/).  It
 runs real AWS SDK code against the mock LocalStack AWS API, but would most likely work against a 
 real AWS API, however it is untested for the purposes of doing a simple POC and keeping costs low.  It 
-should be noted that AWS organziation provisioning is skipped because Localstack does not support 
+should be noted that AWS organziation provisioning is skipped because LocalStack does not support 
 it.  If one were to run this against a real AWS environment, it would simply be run against 
 the account the user is authenticated against rather 
 than a provisioned organization as part of this workflow.
@@ -67,7 +67,15 @@ aws sts get-caller-identity
 
 3. Run the worker:
 
+> **NOTE:** we need to export the AWS variables here for connectivity to LocalStack so
+that the worker can reach the local AWS API instance:
+
 ```
+export AWS_ACCESS_KEY_ID=test
+export AWS_SECRET_ACCESS_KEY=test
+export AWS_REGION=us-east-1
+export AWS_ENDPOINT_URL=http://localhost:4566
+
 make run
 ```
 
@@ -179,7 +187,7 @@ This is the retirement workflow as displayed from Temporal UI:
 
 ## Cleanup
 
-To cleanup, simply stop both Localstack and Temporal services:
+To cleanup, simply stop both LocalStack and Temporal services:
 
 ```
 make localstack-down
