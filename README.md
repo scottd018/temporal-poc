@@ -115,10 +115,10 @@ a new Cloud could satisfy the interface and could follow the same patterns to ke
 between different cloud types.  Only a single `aws` type is demonstrated in this POC.
 
 2. Shared state via the `aws.state` object - this is a local in-memory state to show that we can set the state
-and share across workflows/activities.  In reality, when workers are distributed and must share state, an 
-external service such as Redis is likely a better solution as this `aws.state` object sits in memory, local 
-to the worker that is running the workflow.  When distributed architectures are considered, an external, shared 
-state should be considered.
+and share across workflows/activities.  Shared state may be reconstructed upon failure via 
+the Event History.
+
+See https://github.com/temporalio/documentation/blob/main/docs/encyclopedia/event-history/event-history.mdx
 
 3. Testing - in a normal scenario, linting, unit and integration tests would be written for these to improve 
 reliability of the worker code.  For the purposes of this POC, the testing process was skipped.
